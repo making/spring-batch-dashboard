@@ -1,24 +1,30 @@
-package am.ik.spring.batch.dashboard.job;
+package am.ik.spring.batch.dashboard.job.mappers.sqlserver;
+
+import am.ik.spring.batch.dashboard.job.*;
+import am.ik.spring.batch.dashboard.job.mappers.JobInstanceMapper;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.stereotype.Repository;
 
 @Repository
-public class JobInstanceMapper {
+public class SqlServerJobInstanceMapper implements JobInstanceMapper {
 
 	private final JdbcClient jdbcClient;
 
-	public JobInstanceMapper(JdbcClient jdbcClient) {
+	public SqlServerJobInstanceMapper(final JdbcClient jdbcClient) {
 		this.jdbcClient = jdbcClient;
 	}
 
+	@Override
 	public PageResponse<JobInstance> findJobInstances(JobInstancesParams params) {
 		Integer page = Objects.requireNonNullElse(params.page(), 0);
 		Integer size = Objects.requireNonNullElse(params.size(), 20);
+		Integer offset = page * size;
+
 		List<JobInstance> content = this.jdbcClient.sql("""
 				SELECT
 				    ji.JOB_INSTANCE_ID,
@@ -29,39 +35,22 @@ public class JobInstanceMapper {
 				    je.START_TIME,
 				    je.END_TIME,
 				    je.STATUS
-				FROM
-				    BATCH_JOB_INSTANCE ji
-				    LEFT JOIN
-				        (
-				            -- Subquery to get the latest execution for each job instance
-				            SELECT
-				                je1.*
-				            FROM
-				                BATCH_JOB_EXECUTION je1
-				                JOIN
-				                    (
-				                        SELECT
-				                            JOB_INSTANCE_ID,
-				                            MAX(JOB_EXECUTION_ID) as MAX_EXECUTION_ID
-				                        FROM
-				                            BATCH_JOB_EXECUTION
-				                        GROUP BY
-				                            JOB_INSTANCE_ID
-				                    ) je2
-				                ON  je1.JOB_EXECUTION_ID = je2.MAX_EXECUTION_ID
-				        ) je
-				    ON  ji.JOB_INSTANCE_ID = je.JOB_INSTANCE_ID
-				WHERE
-				    (
-				        :jobName::VARCHAR IS NULL
-				    OR  ji.JOB_NAME = :jobName
-				    )
-				ORDER BY
-				    ji.JOB_INSTANCE_ID DESC
-				LIMIT :size OFFSET :page * :size
+				FROM BATCH_JOB_INSTANCE ji
+				LEFT JOIN (
+				    SELECT je1.*
+				    FROM BATCH_JOB_EXECUTION je1
+				    JOIN (
+				        SELECT JOB_INSTANCE_ID, MAX(JOB_EXECUTION_ID) AS MAX_EXECUTION_ID
+				        FROM BATCH_JOB_EXECUTION
+				        GROUP BY JOB_INSTANCE_ID
+				    ) je2 ON je1.JOB_EXECUTION_ID = je2.MAX_EXECUTION_ID
+				) je ON ji.JOB_INSTANCE_ID = je.JOB_INSTANCE_ID
+				WHERE (:jobName IS NULL OR ji.JOB_NAME = :jobName)
+				ORDER BY ji.JOB_INSTANCE_ID DESC
+				OFFSET :offset ROWS FETCH NEXT :size ROWS ONLY
 				""")
 			.param("jobName", params.jobName())
-			.param("page", page)
+			.param("offset", offset)
 			.param("size", size)
 			.query((rs, rowNum) -> JobInstanceBuilder.jobInstance()
 				.jobInstanceId(rs.getLong("JOB_INSTANCE_ID"))
@@ -80,7 +69,7 @@ public class JobInstanceMapper {
 		long count = this.jdbcClient.sql("""
 				SELECT COUNT(*)
 				FROM BATCH_JOB_INSTANCE ji
-				WHERE (:jobName::VARCHAR IS NULL OR ji.JOB_NAME = :jobName)
+				WHERE (:jobName IS NULL OR ji.JOB_NAME = :jobName)
 				""").param("jobName", params.jobName()).query(Long.class).single();
 
 		return PageResponseBuilder.<JobInstance>pageResponse()
@@ -88,10 +77,11 @@ public class JobInstanceMapper {
 			.page(page)
 			.size(size)
 			.totalElements(count)
-			.totalPages((int) (count / size) + 1)
+			.totalPages((int) ((count + size - 1) / size))
 			.build();
 	}
 
+	@Override
 	public Optional<JobInstanceDetail> getJobInstanceDetail(long jobInstanceId) {
 		return this.jdbcClient.sql("""
 				SELECT
@@ -107,13 +97,9 @@ public class JobInstanceMapper {
 				    je.EXIT_CODE,
 				    je.EXIT_MESSAGE,
 				    je.LAST_UPDATED
-				FROM
-				    BATCH_JOB_INSTANCE ji
-				    JOIN
-				        BATCH_JOB_EXECUTION je
-				    ON  ji.JOB_INSTANCE_ID = je.JOB_INSTANCE_ID
-				WHERE
-				    ji.JOB_INSTANCE_ID = :jobInstanceId
+				FROM BATCH_JOB_INSTANCE ji
+				JOIN BATCH_JOB_EXECUTION je ON ji.JOB_INSTANCE_ID = je.JOB_INSTANCE_ID
+				WHERE ji.JOB_INSTANCE_ID = :jobInstanceId
 				""")
 			.param("jobInstanceId", jobInstanceId)
 			.query((rs, rowNum) -> JobInstanceDetailBuilder.jobInstanceDetail()
@@ -142,15 +128,10 @@ public class JobInstanceMapper {
 						    je.STATUS,
 						    je.EXIT_CODE,
 						    je.EXIT_MESSAGE
-						FROM
-						    BATCH_JOB_EXECUTION je
-						    JOIN
-						        BATCH_JOB_INSTANCE ji
-						    ON  je.JOB_INSTANCE_ID = ji.JOB_INSTANCE_ID
-						WHERE
-						    je.JOB_INSTANCE_ID = :jobInstanceId
-						ORDER BY
-						    je.START_TIME DESC
+						FROM BATCH_JOB_EXECUTION je
+						JOIN BATCH_JOB_INSTANCE ji ON je.JOB_INSTANCE_ID = ji.JOB_INSTANCE_ID
+						WHERE je.JOB_INSTANCE_ID = :jobInstanceId
+						ORDER BY je.START_TIME DESC
 						""").param("jobInstanceId", jobInstanceId).query(JobExecution.class).list())
 				.build());
 	}

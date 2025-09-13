@@ -1,7 +1,7 @@
 package am.ik.spring.batch.dashboard.job.web;
 
 import am.ik.spring.batch.dashboard.job.ApiErrorBuilder;
-import am.ik.spring.batch.dashboard.job.JobExecutionMapper;
+import am.ik.spring.batch.dashboard.job.mappers.postgres.PostgresJobExecutionMapper;
 import am.ik.spring.batch.dashboard.job.JobExecutionsParams;
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -15,23 +15,23 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class JobExecutionController {
 
-	private final JobExecutionMapper jobExecutionMapper;
+	private final PostgresJobExecutionMapper postgresJobExecutionMapper;
 
 	private final Clock clock;
 
-	public JobExecutionController(JobExecutionMapper jobExecutionMapper, Clock clock) {
-		this.jobExecutionMapper = jobExecutionMapper;
+	public JobExecutionController(PostgresJobExecutionMapper postgresJobExecutionMapper, Clock clock) {
+		this.postgresJobExecutionMapper = postgresJobExecutionMapper;
 		this.clock = clock;
 	}
 
 	@GetMapping(path = "/api/job_executions")
 	public ResponseEntity<?> findJobExecutions(@ModelAttribute JobExecutionsParams params) {
-		return ResponseEntity.ok(this.jobExecutionMapper.findJobExecutions(params));
+		return ResponseEntity.ok(this.postgresJobExecutionMapper.findJobExecutions(params));
 	}
 
 	@GetMapping(path = "/api/job_executions/{jobExecutionId}")
 	public ResponseEntity<?> getJobExecution(@PathVariable long jobExecutionId) {
-		return this.jobExecutionMapper.getJobExecutionDetail(jobExecutionId)
+		return this.postgresJobExecutionMapper.getJobExecutionDetail(jobExecutionId)
 			.<ResponseEntity<?>>map(ResponseEntity::ok)
 			.orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
 				.body(ApiErrorBuilder.apiError()

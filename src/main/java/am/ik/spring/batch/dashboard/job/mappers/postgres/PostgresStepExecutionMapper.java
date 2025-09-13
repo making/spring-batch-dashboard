@@ -1,18 +1,22 @@
-package am.ik.spring.batch.dashboard.job;
+package am.ik.spring.batch.dashboard.job.mappers.postgres;
 
 import java.util.Optional;
+
+import am.ik.spring.batch.dashboard.job.StepExecutionDetail;
+import am.ik.spring.batch.dashboard.job.mappers.StepExecutionMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public class StepExecutionMapper {
+public class PostgresStepExecutionMapper implements StepExecutionMapper {
 
 	private final JdbcClient jdbcClient;
 
-	public StepExecutionMapper(JdbcClient jdbcClient) {
+	public PostgresStepExecutionMapper(JdbcClient jdbcClient) {
 		this.jdbcClient = jdbcClient;
 	}
 
+	@Override
 	public Optional<StepExecutionDetail> getStepExecutionDetail(long stepExecutionId) {
 		return this.jdbcClient.sql("""
 				SELECT
