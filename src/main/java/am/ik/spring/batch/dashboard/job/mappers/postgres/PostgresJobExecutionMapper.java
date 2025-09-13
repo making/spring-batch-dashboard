@@ -1,22 +1,30 @@
-package am.ik.spring.batch.dashboard.job;
+package am.ik.spring.batch.dashboard.job.mappers.postgres;
 
 import java.sql.Types;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+
+import am.ik.spring.batch.dashboard.job.*;
+import am.ik.spring.batch.dashboard.job.mappers.JobExecutionMapper;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public class JobExecutionMapper {
+public class PostgresJobExecutionMapper implements JobExecutionMapper {
 
 	private final JdbcClient jdbcClient;
 
-	public JobExecutionMapper(JdbcClient jdbcClient) {
+	private final ObjectMapper objectMapper;
+
+	public PostgresJobExecutionMapper(JdbcClient jdbcClient, final ObjectMapper objectMapper) {
 		this.jdbcClient = jdbcClient;
+		this.objectMapper = objectMapper;
 	}
 
+	@Override
 	public PageResponse<JobExecution> findJobExecutions(JobExecutionsParams params) {
 		Integer page = Objects.requireNonNullElse(params.page(), 0);
 		Integer size = Objects.requireNonNullElse(params.size(), 20);
@@ -106,6 +114,7 @@ public class JobExecutionMapper {
 			.build();
 	}
 
+	@Override
 	public Optional<JobExecutionDetail> getJobExecutionDetail(long jobExecutionId) {
 		Optional<JobExecutionDetail> jobExecutionDetail = jdbcClient.sql("""
 				SELECT
