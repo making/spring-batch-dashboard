@@ -25,42 +25,43 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 @Configuration
 public class DatabaseConfig {
 
-    @Value("${database.type:POSTGRES}")
-    private DatabaseType type;
+	@Value("${database.type:POSTGRES}")
+	private DatabaseType type;
 
-    @Bean
-    public JobInstanceMapper jobInstanceMapper(JdbcClient jdbcClient) {
-        return switch ( type ) {
-            case POSTGRES -> new PostgresJobInstanceMapper(jdbcClient);
-            case MYSQL -> new MySqlJobInstanceMapper(jdbcClient);
-            case SQLSERVER -> new SqlServerJobInstanceMapper(jdbcClient);
-        };
-    }
+	@Bean
+	public JobInstanceMapper jobInstanceMapper(JdbcClient jdbcClient) {
+		return switch (type) {
+			case POSTGRES -> new PostgresJobInstanceMapper(jdbcClient);
+			case MYSQL -> new MySqlJobInstanceMapper(jdbcClient);
+			case SQLSERVER -> new SqlServerJobInstanceMapper(jdbcClient);
+		};
+	}
 
-    @Bean
-    public JobExecutionMapper jobExecutionMapper(JdbcClient jdbcClient, ObjectMapper objectMapper){
-        return switch ( type ) {
-            case POSTGRES -> new PostgresJobExecutionMapper(jdbcClient, objectMapper);
-            case MYSQL -> new MySqlJobExecutionMapper(jdbcClient);
-            case SQLSERVER -> new SqlServerJobExecutionMapper(jdbcClient);
-        };
-    }
+	@Bean
+	public JobExecutionMapper jobExecutionMapper(JdbcClient jdbcClient, ObjectMapper objectMapper) {
+		return switch (type) {
+			case POSTGRES -> new PostgresJobExecutionMapper(jdbcClient, objectMapper);
+			case MYSQL -> new MySqlJobExecutionMapper(jdbcClient);
+			case SQLSERVER -> new SqlServerJobExecutionMapper(jdbcClient);
+		};
+	}
 
-    @Bean
-    public StepExecutionMapper stepExecutionMapper(JdbcClient jdbcClient, ObjectMapper objectMapper){
-        return switch ( type ) {
-            case POSTGRES -> new PostgresStepExecutionMapper(jdbcClient);
-            case MYSQL -> new MySqlStepExecutionMapper(jdbcClient);
-            case SQLSERVER -> new SqlServerStepExecutionMapper(jdbcClient);
-        };
-    }
+	@Bean
+	public StepExecutionMapper stepExecutionMapper(JdbcClient jdbcClient, ObjectMapper objectMapper) {
+		return switch (type) {
+			case POSTGRES -> new PostgresStepExecutionMapper(jdbcClient);
+			case MYSQL -> new MySqlStepExecutionMapper(jdbcClient);
+			case SQLSERVER -> new SqlServerStepExecutionMapper(jdbcClient);
+		};
+	}
 
-    @Bean
-    public JobStatisticsMapper jobStatisticsMapper(JdbcClient jdbcClient, ObjectMapper objectMapper){
-        return switch ( type ) {
-            case POSTGRES -> new PostgresJobStatisticsMapper(jdbcClient, objectMapper);
-            case MYSQL -> new MySqlJobStatisticsMapper(jdbcClient, objectMapper);
-            case SQLSERVER -> new SqlServerJobStatisticsMapper(jdbcClient, objectMapper);
-        };
-    }
+	@Bean
+	public JobStatisticsMapper jobStatisticsMapper(JdbcClient jdbcClient, ObjectMapper objectMapper) {
+		return switch (type) {
+			case POSTGRES -> new PostgresJobStatisticsMapper(jdbcClient, objectMapper);
+			case MYSQL -> new MySqlJobStatisticsMapper(jdbcClient, objectMapper);
+			case SQLSERVER -> new SqlServerJobStatisticsMapper(jdbcClient, objectMapper);
+		};
+	}
+
 }
